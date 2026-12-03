@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Campus — Resource & FCFS Queue System</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Live Exception & Notification Toast Container -->
+    <div id="toast-container"></div>
+
+    <!-- AUTH SCREEN -->
+    <section id="auth-screen" class="auth-wrapper">
+        <div class="auth-card">
+            <div class="brand-header">
+                <div class="logo-badge">🎓</div>
+                <h1>Smart Campus</h1>
+                <p>Resource Booking, Lab Equipment & FCFS Queue System</p>
+            </div>
+
+            <div class="auth-tabs">
+                <button class="tab-btn active" onclick="switchAuthTab('login')">Login</button>
+                <button class="tab-btn" onclick="switchAuthTab('register')">Student Sign Up</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="input-group">
+                    <label>College Email</label>
+                    <input type="email" id="login-email" placeholder="student@campus.edu" required>
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="login-password" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn-primary full-width">Sign In</button>
+
+                <div class="demo-creds">
+                    <span>Quick Demo Fill:</span>
+                    <button type="button" class="chip-btn" onclick="fillDemo('student@campus.edu', 'student123')">👩‍🎓 Student</button>
+                    <button type="button" class="chip-btn" onclick="fillDemo('admin@campus.edu', 'admin123')">🛡️ Admin</button>
+                </div>
+            </form>
+
+            <!-- Register Form -->
+            <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
+                <div class="input-group">
+                    <label>Full Name</label>
+                    <input type="text" id="reg-name" placeholder="e.g. Soha" required>
+                </div>
+                <div class="input-group">
+                    <label>College Email</label>
+                    <input type="email" id="reg-email" placeholder="name@campus.edu" required>
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="reg-password" placeholder="Create a strong password" required>
+                </div>
+                <button type="submit" class="btn-primary full-width">Create Student Account</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- MAIN DASHBOARD -->
+    <section id="dashboard-screen" class="hidden">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <span class="nav-logo">🎓</span>
+                <span>Smart Campus</span>
+            </div>
+            <div class="nav-user">
+                <span id="user-name-display" class="user-name"></span>
+                <span id="user-role-badge" class="role-badge"></span>
+                <button class="btn-logout" onclick="logout()">Logout</button>
+            </div>
+        </nav>
+
+        <main class="container">
+            <!-- Navigation Tabs -->
+            <div class="dash-tabs">
+                <button class="dash-tab active" onclick="showSection('resources-sec', this)">🏛️ Campus Resources</button>
+                <button class="dash-tab" onclick="showSection('bookings-sec', this)">📅 My Bookings</button>
+                <button class="dash-tab" onclick="showSection('waitlist-sec', this)">⏳ FCFS Waitlist</button>
+                <button id="admin-tab-btn" class="dash-tab hidden" onclick="showSection('admin-sec', this)">🛡️ Admin Console</button>
+            </div>
+
+            <!-- SECTION 1: RESOURCES -->
+            <div id="resources-sec" class="dash-section">
+                <div class="section-header">
+                    <div>
+                        <h2>Available Campus Resources</h2>
+                        <p>Polymorphic rules apply: Halls (max 4h), Labs (max 2h), Equipment (max 24h + Admin Approval).</p>
+                    </div>
+                    <div class="filter-pills">
+                        <button class="pill active" onclick="filterResources('ALL', this)">All</button>
+                        <button class="pill" onclick="filterResources('SEMINAR_HALL', this)">Seminar Halls</button>
+                        <button class="pill" onclick="filterResources('COMPUTER_LAB', this)">Computer Labs</button>
+                        <button class="pill" onclick="filterResources('LAB_EQUIPMENT', this)">Lab Equipment</button>
+                    </div>
+                </div>
+                <div id="resources-grid" class="card-grid"></div>
+            </div>
+
+            <!-- SECTION 2: MY BOOKINGS -->
+            <div id="bookings-sec" class="dash-section hidden">
+                <div class="section-header">
+                    <div>
+                        <h2>My Bookings & Equipment Requests</h2>
+                        <p>Cancelling a confirmed booking automatically promotes the #1 student in the FCFS Waitlist.</p>
+                    </div>
+                </div>
+                <div id="my-bookings-list" class="list-stack"></div>
+            </div>
+
+            <!-- SECTION 3: WAITLIST -->
+            <div id="waitlist-sec" class="dash-section hidden">
+                <div class="section-header">
+                    <div>
+                        <h2>My FCFS Waitlist Positions</h2>
+                        <p>First-Come, First-Served queue tracker. You will be promoted automatically when a slot opens.</p>
+                    </div>
+                </div>
+                <div id="my-waitlist-list" class="list-stack"></div>
+            </div>
+
+            <!-- SECTION 4: ADMIN CONSOLE -->
+            <div id="admin-sec" class="dash-section hidden">
+                <div class="admin-grid">
+                    <!-- Add Resource Form -->
+                    <div class="panel-card">
+                        <h3>➕ Add New Campus Resource</h3>
+                        <form onsubmit="handleAddResource(event)">
+                            <div class="input-group">
+                                <label>Resource Type (Java Subclass)</label>
+                                <select id="new-res-type">
+                                    <option value="SEMINAR_HALL">Seminar Hall (Max 4h, Instant)</option>
+                                    <option value="COMPUTER_LAB">Computer Lab (Max 2h, Instant)</option>
+                                    <option value="LAB_EQUIPMENT">Lab Equipment (Max 24h, Approval Required)</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Resource Name</label>
+                                <input type="text" id="new-res-name" placeholder="e.g. Robotics Arena" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Location</label>
+                                <input type="text" id="new-res-location" placeholder="e.g. Mech Block, 2nd Floor" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Capacity / Units</label>
+                                <input type="number" id="new-res-capacity" value="30" min="1" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Description</label>
+                                <input type="text" id="new-res-desc" placeholder="Key facilities or specs" required>
+                            </div>
+                            <button type="submit" class="btn-primary full-width">Add Resource</button>
+                        </form>
+                    </div>
+
+                    <!-- Equipment Approvals & All Bookings -->
+                    <div class="panel-card">
+                        <h3>📋 All Bookings & Equipment Approvals</h3>
+                        <div id="admin-bookings-list" class="list-stack"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <!-- BOOKING MODAL -->
+    <div id="booking-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-res-title">Book Resource</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <p id="modal-res-meta" class="modal-subtitle"></p>
+
+            <form id="booking-form" onsubmit="handleCreateBooking(event)">
+                <input type="hidden" id="book-res-id">
+                <div class="input-group">
+                    <label>Start Date & Time</label>
+                    <input type="datetime-local" id="book-start" required>
+                </div>
+                <div class="input-group">
+                    <label>End Date & Time</label>
+                    <input type="datetime-local" id="book-end" required>
+                </div>
+                <div class="input-group">
+                    <label>Purpose</label>
+                    <input type="text" id="book-purpose" placeholder="e.g. DBMS Mini-Project Demo" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn-primary">Confirm Booking</button>
+                    <button type="button" id="waitlist-btn" class="btn-warning hidden" onclick="handleJoinWaitlist()">⏳ Join FCFS Waitlist</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
